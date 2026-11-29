@@ -15,16 +15,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	char preKeys[256] = {0};
 
 	//--------------------------------------
-
-	Quaternion rotation0 = MakeRotateAxisAngleQuaternion({0.71f, 0.71f, 0.0f}, 0.3f);
-	Quaternion rotation1 = MakeRotateAxisAngleQuaternion({0.71f, 0.0f, 0.71f}, 3.141592f);
-
-	Quaternion interpolate0 = Slerp(rotation0, rotation1, 0.0f);
-	Quaternion interpolate1 = Slerp(rotation0, rotation1, 0.3f);
-	Quaternion interpolate2 = Slerp(rotation0, rotation1, 0.5f);
-	Quaternion interpolate3 = Slerp(rotation0, rotation1, 0.7f);
-	Quaternion interpolate4 = Slerp(rotation0, rotation1, 1.0f);
 	
+	const float kBodyHalfLength = 0.15f; // m
+	const float radius = 10.0f; // px
+	const float scale = 240.0f;
+	const int kDivisions = 200;
+
+	Vector2 position = {0.0f, 0.0f};
+	
+	const Vector2 kOriginPos = {400.0f, 640.0f};
+
 	//---------------------------------------
 
 	// ウィンドウの×ボタンが押されるまでループ
@@ -42,21 +42,50 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		
 		//---------------------------------------
 		
+		if (keys[DIK_A]) {
+			// minus m/s
+			position.x -= deltaTime;
+		}
+		if (keys[DIK_D]) {
+			// plus m/s
+			position.x += deltaTime;
+		}
+
+		position.x = std::clamp(position.x, 0.0f, 2.0f);
+		position.y = f(position.x);
+
+		float slope = fPrime(position.x);
+		Vector2 forward = NormalizeV2({1.0f, slope});
+
+		// Two wheel world position
+		Vector2 back = {position.x - forward.x * kBodyHalfLength, position.y - forward.y * kBodyHalfLength};
+		Vector2 front = {position.x + forward.x * kBodyHalfLength, position.y + forward.y * kBodyHalfLength};
+
+		// Two wheel screen position
+		Vector2 screenBack = ToScreen(kOriginPos, back, scale);
+		Vector2 screenFront = ToScreen(kOriginPos, front, scale);
+
+		// ground coordinates for Line
+		Vector2 groundStart = ToScreen(kOriginPos, {-1.0f, 0.0f}, scale);
+		Vector2 groundEnd = ToScreen(kOriginPos, {3.0f, 0.0f}, scale);
+
+		Vector2 EndPointA = ToScreen(kOriginPos, {f(2), 0.0f}, scale);
+		Vector2 EndPointB = ToScreen(kOriginPos, {f(2), 2.0f}, scale);
 
 		//---------------------------------------
 
 
 	#ifdef USE_IMGUI
 		
-		//ImGui::Begin("Interpolation Controller");
-		//ImGui::Text("Target: Mouse Position (Red Circle)");
+		ImGui::Begin("Jump Ramp");
+		ImGui::Text("A / D : Move");
 		//ImGui::SliderFloat("Speed", &speed, 0.0f, 10.0f);
-		//
-		//ImGui::Text("Mouse Pos: (%03f, %03f)", &mousePosX, &mousePosY);
-		//ImGui::Text("Circle Pos: (%03f, %03f)", &circleBPos.x);
-		//ImGui::Text("Distance to target: %03f px", &distance);
-		//
-		//ImGui::End();
+		
+		ImGui::Text("X Pos: %.3f", position.x);
+		ImGui::Text("f'(x): %.3f", slope);
+		ImGui::Text("Forward: (%.3f, %.3f)", forward.x, forward.y);
+		
+		ImGui::End();
 
 	#endif
 
@@ -68,17 +97,30 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		/// ↓描画処理ここから
 		///
 
-		Novice::ScreenPrintf(0 + kColumnWidth * 4, kRowHeight * 0, ": interpolate0, Slerp(q0, q1, 0.0f)");
-		Novice::ScreenPrintf(0 + kColumnWidth * 4, kRowHeight * 1, ": interpolate1, Slerp(q0, q1, 0.3f)");
-		Novice::ScreenPrintf(0 + kColumnWidth * 4, kRowHeight * 2, ": interpolate2, Slerp(q0, q1, 0.5f)");
-		Novice::ScreenPrintf(0 + kColumnWidth * 4, kRowHeight * 3, ": interpolate3, Slerp(q0, q1, 0.7f)");
-		Novice::ScreenPrintf(0 + kColumnWidth * 4, kRowHeight * 4, ": interpolate4, Slerp(q0, q1, 1.0f)");
-		
-		QuaternionScreenPrintf(0, kRowHeight * 0, interpolate0);
-		QuaternionScreenPrintf(0, kRowHeight * 1, interpolate1);
-		QuaternionScreenPrintf(0, kRowHeight * 2, interpolate2);
-		QuaternionScreenPrintf(0, kRowHeight * 3, interpolate3);
-		QuaternionScreenPrintf(0, kRowHeight * 4, interpolate4);
+
+
+		// Draw the ground (y = 0) + green End Line
+		Novice::DrawLine(int(groundStart.x), int(groundStart.y), int(groundEnd.x), int(groundEnd.y), WHITE);
+		Novice::DrawLine(int(EndPointA.x), int(EndPointA.y), int(EndPointB.x), int(EndPointB.y), GREEN);
+
+		// Draw the ramp (0 <= x <= 2, divided into 200 segments)
+		for (int i = 0; i < kDivisions; ++i) {
+			float x0 = 2.0f * (float(i) / kDivisions);
+			float x1 = 2.0f * (float(i + 1) / kDivisions);
+
+			Vector2 p0 = ToScreen(kOriginPos, {x0, f(x0)}, scale);
+			Vector2 p1 = ToScreen(kOriginPos, {x1, f(x1)}, scale);
+
+			Novice::DrawLine(int(p0.x), int(p0.y), int(p1.x), int(p1.y), WHITE);
+		}
+
+		// Body line
+		Novice::DrawLine(int(screenBack.x), int(screenBack.y), int(screenFront.x), int(screenFront.y), RED);
+
+		// Wheels
+		Novice::DrawEllipse(int(screenBack.x), int(screenBack.y), int(radius), int(radius), 0.0f, BLUE, kFillModeSolid);
+		Novice::DrawEllipse(int(screenFront.x), int(screenFront.y), int(radius), int(radius), 0.0f, BLUE, kFillModeSolid);
+
 
 		///
 		/// ↑描画処理ここまで

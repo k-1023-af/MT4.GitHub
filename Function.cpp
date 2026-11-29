@@ -15,7 +15,31 @@ float Length(Vector2 v1, Vector2 v2) {
 }
 
 float Length(Vector3 v1, Vector3 v2) { 
-	return sqrtf(powf(((float)v2.x - (float)v1.x), 2) + powf(((float)v2.y - (float)v1.y), 2) + powf(((float)v2.z - (float)v1.z),2)); }
+	return sqrtf(powf(((float)v2.x - (float)v1.x), 2) + powf(((float)v2.y - (float)v1.y), 2) + powf(((float)v2.z - (float)v1.z), 2)); }
+
+float f(float x) { // f(x) = (1/8) x^3 + (1/4) x^2
+	return 0.125f * x * x * x + 0.25f * x * x;
+}
+
+float fPrime(float x) { // f7(x) = (3/8) x^2 + (1/2) x
+	return 0.375f * x * x + 0.5f * x; 
+}
+
+Vector2 NormalizeV2(const Vector2& v) { 
+	float length = std::sqrtf(v.x * v.x + v.y * v.y);
+
+	if (length == 0.0f) {
+		return {0.0f, 0.0f};
+	}
+	return {v.x / length, v.y / length};
+}
+
+Vector2 ToScreen(const Vector2& originPos, const Vector2& worldPos, float scale) { 
+	return { 
+		originPos.x + worldPos.x * scale,
+		originPos.y - worldPos.y * scale,
+	};
+}
 
 Vector3 AddVector3(const Vector3& v1, const Vector3& v2) { 
 	return {v1.x + v2.x, v1.y + v2.y, v1.z + v2.z};
@@ -69,7 +93,7 @@ Vector3 RotateVector(const Vector3& vector, const Quaternion& quaternion) {
 
 	Quaternion rotateVector = Multiply(quaternion, Multiply(r, invQ));
 
-	Quaternion invRotate = Inverse(rotateVector);
+	//Quaternion invRotate = Inverse(rotateVector);
 
 	return {rotateVector.x, rotateVector.y, rotateVector.z};
 }
@@ -219,12 +243,13 @@ Quaternion Slerp(const Quaternion& q0, const Quaternion& q1, float t) {
 	Quaternion minusQ1 = q1;
 	float dot = Dot(q0, q1);
 	if (dot < 0) {
-		minusQ1 = Multiply(q1, -1);
+		minusQ1 = Multiply(q1, -1.0f);
 		dot = -dot;
 	} 
 
-	if (dot > 1.0f) dot = 1.0f;
-	if (dot < -1.0f) dot = -1.0f;
+	//if (dot > 1.0f) dot = 1.0f;
+	//if (dot < -1.0f) dot = -1.0f;
+	dot = std::clamp(dot, -1.0f, 1.0f);
 
 	float theta = std::acos(dot);
 	const float dot_threshold = 0.99995f;

@@ -132,6 +132,12 @@ float Dot(const Quaternion& q0, const Quaternion& q1);
 float Length(Vector2 v1, Vector2 v2);
 float Length(Vector3 v1, Vector3 v2);
 
+float f(float x);
+float fPrime(float x);
+
+Vector2 NormalizeV2(const Vector2& v);
+Vector2 ToScreen(const Vector2& originPos, const Vector2& worldPos, float scale);
+
 Vector3 AddVector3(const Vector3& v1, const Vector3& v2);
 Vector3 Multiply(const Vector3& v, float scalar);
 
