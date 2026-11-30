@@ -21,7 +21,7 @@ float f(float x) { // f(x) = (1/8) x^3 + (1/4) x^2
 	return 0.125f * x * x * x + 0.25f * x * x;
 }
 
-float fPrime(float x) { // f7(x) = (3/8) x^2 + (1/2) x
+float fPrime(float x) { // f'(x) = (3/8) x^2 + (1/2) x
 	return 0.375f * x * x + 0.5f * x; 
 }
 

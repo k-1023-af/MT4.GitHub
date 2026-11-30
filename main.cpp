@@ -69,8 +69,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		Vector2 groundStart = ToScreen(kOriginPos, {-1.0f, 0.0f}, scale);
 		Vector2 groundEnd = ToScreen(kOriginPos, {3.0f, 0.0f}, scale);
 
-		Vector2 EndPointA = ToScreen(kOriginPos, {f(2), 0.0f}, scale);
-		Vector2 EndPointB = ToScreen(kOriginPos, {f(2), 2.0f}, scale);
+		Vector2 endPointA = ToScreen(kOriginPos, {f(2), f(0)}, scale);
+		Vector2 endPointB = ToScreen(kOriginPos, {f(2), f(2)}, scale);
 
 		//---------------------------------------
 
@@ -101,7 +101,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		// Draw the ground (y = 0) + green End Line
 		Novice::DrawLine(int(groundStart.x), int(groundStart.y), int(groundEnd.x), int(groundEnd.y), WHITE);
-		Novice::DrawLine(int(EndPointA.x), int(EndPointA.y), int(EndPointB.x), int(EndPointB.y), GREEN);
+		Novice::DrawLine(int(endPointA.x), int(endPointA.y), int(endPointB.x), int(endPointB.y), GREEN);
 
 		// Draw the ramp (0 <= x <= 2, divided into 200 segments)
 		for (int i = 0; i < kDivisions; ++i) {
