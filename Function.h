@@ -137,6 +137,8 @@ float fPrime(float x);
 
 Vector2 NormalizeV2(const Vector2& v);
 Vector2 ToScreen(const Vector2& originPos, const Vector2& worldPos, float scale);
+Vector2 Bezier(const Vector2& p0, const Vector2& p1, const Vector2& p2, float t);
+Vector2 BezierDerivative(const Vector2& p0, const Vector2& p1, const Vector2& p2, float t);
 
 Vector3 AddVector3(const Vector3& v1, const Vector3& v2);
 Vector3 Multiply(const Vector3& v, float scalar);
@@ -169,3 +171,16 @@ Spherical ToSpherical(const Vector3& p);
 void MatrixScreenPrintf(int x, int y, Matrix4x4 matrix);
 void VectorScreenPrintf(int x, int y, Vector3 vector);
 void QuaternionScreenPrintf(int x, int y, Quaternion quaternion);
+
+
+
+
+
+
+//====================================================
+// Operators
+//====================================================
+
+Vector2 operator*(float s, const Vector2& v);
+Vector2 operator+(const Vector2& v1, const Vector2& v2);
+Vector2 operator-(const Vector2& v1, const Vector2& v2);

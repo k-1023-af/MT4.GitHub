@@ -41,6 +41,16 @@ Vector2 ToScreen(const Vector2& originPos, const Vector2& worldPos, float scale)
 	};
 }
 
+Vector2 Bezier(const Vector2& p0, const Vector2& p1, const Vector2& p2, float t) { 
+	return p0 + 2 * t * (p1 - p0) + t * t * (p0 - (2 * p1) + p2);
+
+}
+
+Vector2 BezierDerivative(const Vector2& p0, const Vector2& p1, const Vector2& p2, float t) { 
+	return 2 * (1 - t) * (p1 - p0) + 2 * t * (p2 - p1);
+}
+
+
 Vector3 AddVector3(const Vector3& v1, const Vector3& v2) { 
 	return {v1.x + v2.x, v1.y + v2.y, v1.z + v2.z};
 }
@@ -328,4 +338,16 @@ void QuaternionScreenPrintf(int x, int y, Quaternion quaternion) {
 	Novice::ScreenPrintf(x + 1 * kColumnWidth, y, "%6.02f", quaternion.y);
 	Novice::ScreenPrintf(x + 2 * kColumnWidth, y, "%6.02f", quaternion.z);
 	Novice::ScreenPrintf(x + 3 * kColumnWidth, y, "%6.02f", quaternion.w);
+}
+
+Vector2 operator*(float s, const Vector2& v) { 
+	return {s * v.x, s * v.y}; 
+}
+
+Vector2 operator+(const Vector2& v1, const Vector2& v2) { 
+	return {v1.x + v2.x, v1.y + v2.y};
+}
+
+Vector2 operator-(const Vector2& v1, const Vector2& v2) { 
+	return {v1.x - v2.x, v1.y - v2.y}; 
 }

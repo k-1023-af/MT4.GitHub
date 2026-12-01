@@ -15,15 +15,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	char preKeys[256] = {0};
 
 	//--------------------------------------
-	
-	const float kBodyHalfLength = 0.15f; // m
-	const float radius = 10.0f; // px
-	const float scale = 240.0f;
-	const int kDivisions = 200;
 
-	Vector2 position = {0.0f, 0.0f};
-	
-	const Vector2 kOriginPos = {400.0f, 640.0f};
+	Vector2 p0 = {200.0f, 570.0f};
+	Vector2 p1 = {800.0f, 70.0f};
+	Vector2 p2 = {1080.0f, 570.0f};
+
+	float t = 0.0f;
+	const int kRoadSegments = 100;
 
 	//---------------------------------------
 
@@ -41,49 +39,24 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		///
 		
 		//---------------------------------------
-		
-		if (keys[DIK_A]) {
-			// minus m/s
-			position.x -= deltaTime;
-		}
-		if (keys[DIK_D]) {
-			// plus m/s
-			position.x += deltaTime;
-		}
 
-		position.x = std::clamp(position.x, 0.0f, 2.0f);
-		position.y = f(position.x);
-
-		float slope = fPrime(position.x);
-		Vector2 forward = NormalizeV2({1.0f, slope});
-
-		// Two wheel world position
-		Vector2 back = {position.x - forward.x * kBodyHalfLength, position.y - forward.y * kBodyHalfLength};
-		Vector2 front = {position.x + forward.x * kBodyHalfLength, position.y + forward.y * kBodyHalfLength};
-
-		// Two wheel screen position
-		Vector2 screenBack = ToScreen(kOriginPos, back, scale);
-		Vector2 screenFront = ToScreen(kOriginPos, front, scale);
-
-		// ground coordinates for Line
-		Vector2 groundStart = ToScreen(kOriginPos, {-1.0f, 0.0f}, scale);
-		Vector2 groundEnd = ToScreen(kOriginPos, {3.0f, 0.0f}, scale);
-
-		Vector2 endPointA = ToScreen(kOriginPos, {f(2), f(0)}, scale);
-		Vector2 endPointB = ToScreen(kOriginPos, {f(2), f(2)}, scale);
+		Vector2 center = Bezier(p0, p1, p2, t);
+		Vector2 derivative = BezierDerivative(p0, p1, p2, t);
+		Vector2 direction = 120.0f * NormalizeV2(derivative);
+		Vector2 perpendicular = {-direction.y, direction.x};
 
 		//---------------------------------------
 
 
 	#ifdef USE_IMGUI
 		
-		ImGui::Begin("Jump Ramp");
-		ImGui::Text("A / D : Move");
-		//ImGui::SliderFloat("Speed", &speed, 0.0f, 10.0f);
+		ImGui::Begin("Bezier");
+		ImGui::SliderFloat("t", &t, 0.0f, 1.0f);
+		ImGui::SliderFloat("P1.X", &p1.x, 400.0f, 880.0f);
+		ImGui::SliderFloat("P1.Y", &p1.y, 20.0f, 570.0f);
 		
-		ImGui::Text("X Pos: %.3f", position.x);
-		ImGui::Text("f'(x): %.3f", slope);
-		ImGui::Text("Forward: (%.3f, %.3f)", forward.x, forward.y);
+		ImGui::Text("B(t): %.3f, %.3f", center.x, center.y);
+		ImGui::Text("B'(t): %.3f, %.3f", derivative.x, derivative.y);
 		
 		ImGui::End();
 
@@ -97,30 +70,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		/// ↓描画処理ここから
 		///
 
-
-
-		// Draw the ground (y = 0) + green End Line
-		Novice::DrawLine(int(groundStart.x), int(groundStart.y), int(groundEnd.x), int(groundEnd.y), WHITE);
-		Novice::DrawLine(int(endPointA.x), int(endPointA.y), int(endPointB.x), int(endPointB.y), GREEN);
-
-		// Draw the ramp (0 <= x <= 2, divided into 200 segments)
-		for (int i = 0; i < kDivisions; ++i) {
-			float x0 = 2.0f * (float(i) / kDivisions);
-			float x1 = 2.0f * (float(i + 1) / kDivisions);
-
-			Vector2 p0 = ToScreen(kOriginPos, {x0, f(x0)}, scale);
-			Vector2 p1 = ToScreen(kOriginPos, {x1, f(x1)}, scale);
-
-			Novice::DrawLine(int(p0.x), int(p0.y), int(p1.x), int(p1.y), WHITE);
+		for (int i = 0; i < kRoadSegments; ++i) {
+			float t0 = float(i) / kRoadSegments;
+			float t1 = float(i + 1) / kRoadSegments;
+			Vector2 c0 = Bezier(p0, p1, p2, t0);
+			Vector2 c1 = Bezier(p0, p1, p2, t1);
+			Novice::DrawLine(int(c0.x), int(c0.y), int(c1.x), int(c1.y), WHITE);
 		}
 
-		// Body line
-		Novice::DrawLine(int(screenBack.x), int(screenBack.y), int(screenFront.x), int(screenFront.y), RED);
-
-		// Wheels
-		Novice::DrawEllipse(int(screenBack.x), int(screenBack.y), int(radius), int(radius), 0.0f, BLUE, kFillModeSolid);
-		Novice::DrawEllipse(int(screenFront.x), int(screenFront.y), int(radius), int(radius), 0.0f, BLUE, kFillModeSolid);
-
+		Novice::DrawEllipse(int(center.x), int(center.y), 10, 10, 0.0f, GREEN, kFillModeSolid);
+		Novice::DrawLine(int(center.x), int(center.y), int(center.x + direction.x), int(center.y + direction.y), RED);
+		//Novice::DrawEllipse(int(center.x + direction.x), int(center.y + direction.y), 5, 5, 0.0f, BLUE, kFillModeSolid);
 
 		///
 		/// ↑描画処理ここまで
